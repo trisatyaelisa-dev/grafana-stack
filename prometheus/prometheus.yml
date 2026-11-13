@@ -17,6 +17,12 @@ scrape_configs:
       - source_labels: [__address__]
         target_label: pod
 
+  # kafka-stack's kafka-exporter (brokers, topics, partition offsets,
+  # consumer group lag), also on the "observability" network.
+  - job_name: kafka
+    static_configs:
+      - targets: ["kafka-exporter:9308"]
+
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]

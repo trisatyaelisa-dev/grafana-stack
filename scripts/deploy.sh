@@ -30,6 +30,19 @@ healthy() {
   return 1
 }
 
+# Config files are bind-mounted, so `compose up` leaves a running container on
+# its old config when only the file changed. Restart the service whose
+# directory changed between two commits. Directory name = compose service.
+restart_changed_config() {
+  local from="$1" to="$2" svc
+  for svc in grafana prometheus loki alloy; do
+    if ! git diff --quiet "$from" "$to" -- "$svc/"; then
+      log "$svc/ changed; restarting $svc"
+      docker compose restart "$svc"
+    fi
+  done
+}
+
 start() {
   docker compose config -q &&
   docker compose pull -q &&
@@ -66,7 +79,7 @@ main() {
     log "WARNING: nginx/ changed; run on the VPS: sudo nginx -t && sudo systemctl reload nginx"
   fi
 
-  if start && healthy; then
+  if start && restart_changed_config "$previous" "$target" && healthy; then
     log "deployed $target"
     docker image prune -f >/dev/null
     exit 0
@@ -74,7 +87,7 @@ main() {
 
   log "ROLLING BACK to $previous"
   git reset -q --hard "$previous"
-  if start && healthy; then
+  if start && restart_changed_config "$target" "$previous" && healthy; then
     log "rollback succeeded; $target was NOT deployed"
   else
     log "ROLLBACK ALSO FAILED; manual action needed"
