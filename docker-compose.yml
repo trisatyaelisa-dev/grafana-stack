@@ -10,6 +10,10 @@ services:
       GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?set it in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      # Do not tell signed-out visitors which version runs here. Tested on
+      # 13.0.2: removes version, commit and latestVersion from /login and
+      # /api/health; one copy remains in the login page's openFeatureContext.
+      GF_AUTH_ANONYMOUS_HIDE_VERSION: "true"
 
       # Login with Keycloak (realm "trisatya", client "grafana").
       # Based on grafana.com/docs/grafana/latest/setup-grafana/configure-security/
